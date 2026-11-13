@@ -276,6 +276,7 @@
     try{
       var res=await fetch(SHEET_URL+(SHEET_URL.indexOf("?")>-1?"&":"?")+"key="+encodeURIComponent(getCode())+"&approverCheck="+encodeURIComponent(pass)+"&t="+Date.now());
       var j=await res.json();
+      if(j.error)return "code";
       if(typeof j.approver!=="boolean")return "unsupported";
       return j.approver?"ok":"bad";
     }catch(e){return "error"}
@@ -293,7 +294,7 @@
     var pass=$("#uPass").value;if(!pass)return $("#uPass").focus();
     var r=await checkApprover(pass),m=$("#uMsg");
     if(r==="ok"){try{sessionStorage.setItem(APK,pass)}catch(e){}approverOn=true;$("#uModal").hidden=true;setApUi();renderDash();toast("Approvals unlocked")}
-    else{m.hidden=false;m.textContent=r==="bad"?"That passcode is not correct.":r==="unsupported"?"The Google Sheet script has not been updated with the approver lock yet, so approvals stay locked.":"Could not check the passcode. Check your connection."}
+    else{m.hidden=false;m.textContent=r==="bad"?"That passcode is not correct.":r==="code"?"The dashboard access code saved in this browser was not accepted. Close this box, click Change access code, enter the current code, then unlock approvals again.":r==="unsupported"?"The Google Sheet script has not been updated with the approver lock yet, so approvals stay locked.":"Could not check the passcode. Check your connection."}
   }
   $("#apBtn").addEventListener("click",function(){closeSide();if(approverOn)lockApprover();else openUnlock()});
   $("#uCancel").addEventListener("click",function(){$("#uModal").hidden=true});
