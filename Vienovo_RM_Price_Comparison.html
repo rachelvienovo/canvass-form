@@ -98,6 +98,8 @@ tr.pick td{background:var(--cyan-tint)}
 
 <section>
   <div class="kicker">Step 3</div><h2>Comparison and scores</h2>
+  <p class="lead" id="singleNote" hidden>One supplier entered, so no comparison is needed.</p>
+  <div id="cmpBody">
   <div class="noprint">
     <p class="lead">Weights in points. Change them only if purchasing policy says so.</p>
     <div class="weights" id="weights"></div>
@@ -105,14 +107,15 @@ tr.pick td{background:var(--cyan-tint)}
   <p class="note" id="weightNote"></p>
   <div class="scroll"><table id="compare"></table></div>
   <p class="note">Landed cost is pesos per kg, net of 12% VAT, plus freight to the plant. Price score: lowest eligible cost &divide; this cost. Terms score: credit days &divide; 60; cash or advance scores 0. Lead time score: shortest eligible lead time &divide; this lead time. Compliance score: 50% VAT registration (yes scores full), 50% on-time delivery rate. A supplier with no delivery record scores 0 on that half.</p>
+  </div>
 </section>
 
 <section>
   <div class="kicker">Step 4</div><h2>Recommendation</h2>
   <div class="rec" id="rec"></div>
   <div class="grid">
-    <div style="grid-column:1/-1"><label for="chosen">Supplier to award</label><select id="chosen"></select></div>
-    <div style="grid-column:1/-1"><label for="reason">Reason (required if not the recommended supplier)</label><textarea id="reason"></textarea></div>
+    <div id="chosenWrap" style="grid-column:1/-1"><label for="chosen">Supplier to award</label><select id="chosen"></select></div>
+    <div id="reasonWrap" style="grid-column:1/-1"><label for="reason">Reason (required if not the recommended supplier)</label><textarea id="reason"></textarea></div>
   </div>
   <div class="signs"><div>Prepared by</div><div>Checked by</div><div>Approved by</div></div>
 </section>
@@ -245,6 +248,9 @@ function renderInputs(){
 }
 function renderResults(){
   var ev=evaluate();
+  var single=ev.rows.length===1;
+  $("#cmpBody").hidden=single;$("#singleNote").hidden=!single;$("#chosenWrap").hidden=single;$("#reasonWrap").hidden=single;
+  if(single)S.chosen="";
   $("#weightNote").textContent=ev.tw===100?"":"Weights add up to "+ev.tw+", not 100. Scores are scaled to 100.";
   function sc(r,k){return r.sc?'<div>'+r.sc[k].toFixed(0)+'</div><div class="meter" aria-hidden="true"><i style="width:'+r.sc[k]+'%"></i></div>':"-"}
   var shown=ev.rows.slice().sort(function(a,b){return (b.score==null?-1:b.score)-(a.score==null?-1:a.score)});
@@ -264,6 +270,15 @@ function renderResults(){
   var award=ev.rows.filter(function(r){return r.s.id===S.chosen})[0]||ev.best;
   if(!ev.best){
     $("#rec").innerHTML='<div class="evidence"><h3>No recommendation yet</h3><p>'+(ev.rows.length?"No offer is eligible. See the checks in the table above.":"Enter at least one supplier and price.")+'</p></div><div class="rail"><span class="chip">Not started</span></div>';
+    return;
+  }
+  if(single){
+    var o=ev.best,notes=o.flags.map(function(x){return x.t});
+    if(!S.head.material)notes.unshift("Select the material being canvassed.");
+    if(!ev.qtyKg)notes.unshift("Enter the quantity to see total amounts.");
+    $("#rec").innerHTML='<div class="evidence"><h3>Single supplier: '+esc(o.name)+'</h3><ul><li><b>Price:</b> '+peso(o.basis)+' per kg, net of VAT and including freight.</li><li><b>Terms:</b> '+esc(o.s.terms||"not stated")+'.</li><li><b>Lead time:</b> '+(o.lead==null?"not stated":o.lead+" days")+'.</li><li><b>Compliance:</b> '+({Yes:"VAT registered",No:"not VAT registered"}[o.s.vatReg]||"VAT registration not checked")+", "+(o.otd==null?"no on-time delivery record":o.otd+"% on-time deliveries")+'.</li></ul>'+
+      (notes.length?'<h3 style="margin-top:12px">For your information</h3><ul>'+notes.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+'</ul>':"")+'</div>'+
+      '<div class="rail"><span class="chip decision">For approval</span><div class="who">Award to '+esc(o.name)+'</div><dl><dt>Material</dt><dd>'+esc(S.head.material||"Not selected")+'</dd><dt>Amount payable</dt><dd>'+peso(o.payable)+'</dd><dt>Landed cost per kg</dt><dd>'+peso(o.basis)+'</dd><dt>Quotations</dt><dd>One, not compared</dd></dl></div>';
     return;
   }
   var cautions=[];
